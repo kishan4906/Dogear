@@ -6,7 +6,7 @@ const Book = require('../models/Book');
 const requireAuth = require('../middleware/requireAuth');
 const { uploadPdf, assertRealPdf, UPLOAD_DIR } = require('../middleware/upload');
 const { aiLimiter } = require('../middleware/rateLimit');
-const { explainPassage } = require('../services/ai');
+const { explainPassage, TASKS } = require('../services/ai');
 
 const router = express.Router();
 
@@ -108,30 +108,48 @@ router.patch('/:id/progress', async (req, res) => {
   res.json({ book: { id: book.id, lastPage: book.lastPage, pageCount: book.pageCount } });
 });
 
-// Explain a selected passage with AI
+// AI help for the page being read. task: explain (default) | summarize | keypoints | ask
 router.post('/:id/explain', aiLimiter, async (req, res) => {
   const book = await findOwnedBook(req);
   if (!book) return res.status(404).json({ error: 'Book not found' });
 
-  const passage = typeof req.body.passage === 'string' ? req.body.passage.trim() : '';
-  if (passage.length < 3 || passage.length > 3000) {
+  const task = req.body.task === undefined ? 'explain' : req.body.task;
+  if (!TASKS.includes(task)) return res.status(400).json({ error: 'Unknown task' });
+
+  const text = (v) => (typeof v === 'string' ? v.trim() : '');
+  const passage = text(req.body.passage);
+  const question = text(req.body.question);
+  const pageText = text(req.body.pageText).slice(0, 6000);
+
+  if (task === 'explain' && (passage.length < 3 || passage.length > 3000)) {
     return res.status(400).json({ error: 'Select between 3 and 3000 characters' });
   }
-  const pageText = typeof req.body.pageText === 'string' ? req.body.pageText.trim().slice(0, 6000) : '';
+  if (task === 'ask' && (question.length < 3 || question.length > 500)) {
+    return res.status(400).json({ error: 'Ask a question between 3 and 500 characters' });
+  }
+  if (task !== 'explain' && pageText.length < 20) {
+    return res.status(400).json({ error: 'This page has no readable text (it may be a scanned image)' });
+  }
 
   try {
-    const explanation = await explainPassage({ title: book.title, passage, pageText });
+    const explanation = await explainPassage({
+      title: book.title,
+      task,
+      passage: task === 'explain' ? passage : '',
+      question: task === 'ask' ? question : '',
+      pageText,
+    });
     if (!explanation) return res.status(502).json({ error: 'The AI returned an empty answer, try again' });
     res.json({ explanation });
   } catch (err) {
-    console.error('Explain error:', err.status || '', err.message);
+    console.error('AI error:', err.status || '', err.message);
     if (err.code === 'AI_NOT_CONFIGURED') {
       return res.status(503).json({ error: 'The AI assistant is not configured on the server' });
     }
     if (err.status === 429) {
       return res.status(503).json({ error: 'The AI service is busy, try again shortly' });
     }
-    res.status(502).json({ error: 'Could not get an explanation, try again' });
+    res.status(502).json({ error: 'Could not get an answer, try again' });
   }
 });
 

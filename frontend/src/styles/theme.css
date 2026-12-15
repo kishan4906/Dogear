@@ -1,0 +1,47 @@
+/* Shared design tokens and small primitives for the app screens (Library, Reader). */
+.dg {
+  --bg: #f7f7fb;
+  --surface: #fff;
+  --tile: #eceef6;
+  --line: #e5e6ee;
+  --text: #14161f;
+  --muted: #6b7084;
+  --accent: #4f46e5;
+  --accent-hover: #4338ca;
+  --accent-soft: #eef0ff;
+  --danger: #c62828;
+  --radius: 12px;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+.dg button { font: inherit; }
+.dg :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.dg .icon-btn {
+  display: inline-grid; place-items: center; width: 34px; height: 34px; padding: 0;
+  border: 0; border-radius: 8px; background: transparent; color: var(--muted); cursor: pointer;
+  transition: background .15s, color .15s;
+}
+.dg .icon-btn:hover:not(:disabled) { background: #eef0f6; color: var(--text); }
+.dg .icon-btn:disabled { opacity: .4; cursor: default; }
+.dg .icon-btn[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
+
+/* Generated book cover */
+.dg-cover {
+  position: relative; display: flex; width: 54%; aspect-ratio: 2 / 3; padding: 14px 12px 12px 17px;
+  color: #fff; border-radius: 4px 8px 8px 4px; overflow: hidden;
+  box-shadow: 0 10px 22px -8px rgba(20, 22, 31, .45); transition: transform .2s;
+}
+.dg-cover::before { content: ""; position: absolute; left: 7px; top: 0; bottom: 0; width: 2px; background: rgba(255, 255, 255, .25); }
+.dg-cover::after {
+  content: ""; position: absolute; top: 0; right: 0; width: 22px; height: 22px;
+  background: linear-gradient(225deg, var(--tile) 50%, rgba(255, 255, 255, .42) 50%);
+}
+.dg-cover-title {
+  align-self: flex-start; font-family: Georgia, "Times New Roman", serif; font-weight: 700; font-size: .86rem;
+  line-height: 1.25; overflow-wrap: break-word; hyphens: auto; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden;
+}
+.dg-cover.compact { width: 100%; padding: 0; border-radius: 3px 5px 5px 3px; box-shadow: 0 4px 10px -4px rgba(20, 22, 31, .4); }
+.dg-cover.compact::after { width: 12px; height: 12px; }
+.dg-cover.compact::before { left: 4px; }
